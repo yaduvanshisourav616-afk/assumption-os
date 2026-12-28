@@ -19,15 +19,137 @@ RISKS = ["Low", "Medium", "High"]
 STATUSES = ["Untested", "Needs Evidence", "Testing", "Validated"]
 OUTCOMES = ["Supports", "Contradicts", "Inconclusive"]
 
-
 # --------------------------------------------------
 # 2. PROFESSIONAL DESIGN
 # --------------------------------------------------
 st.markdown("""
+<style>
+/* Main application background */
+.stApp {
+    background: linear-gradient(
+        135deg,
+        #0f172a,
+        #172554,
+        #111827
+    );
+    color: #f8fafc;
+}
 
-# Professional AssumptionOS appearance
-st.markdown("""
+/* Main headings */
+h1, h2, h3 {
+    color: #f8fafc;
+}
 
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #111827;
+}
+
+/* Brand */
+.brand {
+    font-size: 30px;
+    font-weight: 850;
+    color: #f8fafc;
+    letter-spacing: -1px;
+}
+
+.brand span {
+    color: #60a5fa;
+}
+
+/* Secondary text */
+.muted {
+    color: #cbd5e1;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+/* Page label */
+.small-note {
+    color: #93c5fd;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+/* Dashboard hero */
+.hero {
+    padding: 30px;
+    border: 1px solid #334155;
+    border-radius: 18px;
+    background: linear-gradient(
+        135deg,
+        #1e293b,
+        #172554
+    );
+    margin-bottom: 24px;
+}
+
+.hero h1 {
+    font-size: 34px;
+    margin-bottom: 12px;
+}
+
+.hero p {
+    color: #cbd5e1;
+    font-size: 16px;
+}
+
+/* Dashboard metric cards */
+.metric-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 20px;
+    min-height: 110px;
+}
+
+.metric-label {
+    color: #cbd5e1;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.metric-value {
+    color: #93c5fd;
+    font-size: 30px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+/* Section headings */
+.section-title {
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 700;
+    margin: 20px 0 12px;
+}
+
+/* Input fields */
+.stTextInput input,
+.stTextArea textarea {
+    background-color: #f8fafc;
+    color: #111827;
+    border-radius: 8px;
+}
+
+/* Select boxes */
+.stSelectbox [data-baseweb="select"] {
+    background-color: #f8fafc;
+}
+
+/* Buttons */
+.stButton button,
+.stFormSubmitButton button {
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+/* Improve contrast of supporting text */
+.stCaption {
+    color: #cbd5e1;
+}
+</style>
 """, unsafe_allow_html=True)
 
 # --------------------------------------------------
@@ -488,9 +610,9 @@ elif page == "Evidence":
             if save_evidence:
                 if finding.strip() and source.strip():
                     run_query("""
-                        INSERT INTO evidence
-                        (assumption_id, finding, source, outcome)
-                        VALUES (?, ?, ?, ?)
+                    INSERT INTO evidence
+                    (assumption_id, finding, source, outcome)
+                    VALUES (?, ?, ?, ?)
                     """, (
                         selected_assumption,
                         finding.strip(),
