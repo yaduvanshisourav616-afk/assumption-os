@@ -4,34 +4,153 @@ from contextlib import contextmanager
 
 import streamlit as st
 
+# --------------------------------------------------
+# 1. PAGE CONFIGURATION
+# --------------------------------------------------
 st.set_page_config(
-    page_title="AssumptionOS",
+    page_title="AssumptionOS | Founder Workspace",
     page_icon="💡",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 DB_NAME = "assumptionos.db"
 
-RISK_LEVELS = ["Low", "Medium", "High"]
-STATUSES = [
-    "Untested",
-    "Needs Evidence",
-    "Testing",
-    "Validated"
-]
-EVIDENCE_OUTCOMES = [
-    "Supports",
-    "Contradicts",
-    "Inconclusive"
-]
+RISKS = ["Low", "Medium", "High"]
+STATUSES = ["Untested", "Needs Evidence", "Testing", "Validated"]
+OUTCOMES = ["Supports", "Contradicts", "Inconclusive"]
 
 
-# Database connection: commit changes and always close
+# --------------------------------------------------
+# 2. PROFESSIONAL DESIGN
+# --------------------------------------------------
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #F7F8FC;
+    }
+
+    [data-testid="stSidebar"] {
+        background-color: #111827;
+        border-right: 1px solid #263244;
+    }
+
+    [data-testid="stSidebar"] * {
+        color: #F3F4F6;
+    }
+
+    .brand {
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        color: #FFFFFF;
+        padding: 10px 0 4px 0;
+    }
+
+    .brand span {
+        color: #A78BFA;
+    }
+
+    .muted {
+        color: #9CA3AF;
+        font-size: 13px;
+    }
+
+    .hero {
+        background: linear-gradient(120deg, #171F35, #30265C);
+        padding: 30px;
+        border-radius: 18px;
+        color: white;
+        margin: 6px 0 24px 0;
+    }
+
+    .hero h1 {
+        color: white;
+        font-size: 35px;
+        letter-spacing: -1px;
+        margin-bottom: 10px;
+    }
+
+    .hero p {
+        color: #D1D5E5;
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+    .metric-card {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        padding: 20px;
+        min-height: 125px;
+    }
+
+    .metric-label {
+        color: #6B7280;
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .metric-value {
+        color: #111827;
+        font-size: 30px;
+        font-weight: 750;
+    }
+
+    .section-title {
+        font-size: 21px;
+        font-weight: 700;
+        color: #111827;
+        margin: 10px 0 14px 0;
+    }
+
+    .idea-card {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 12px;
+    }
+
+    .small-note {
+        color: #6B7280;
+        font-size: 13px;
+    }
+
+    div.stButton > button[kind="primary"] {
+        background: #6D4AFF;
+        border: 0;
+        border-radius: 9px;
+        font-weight: 600;
+    }
+
+    div.stButton > button[kind="primary"]:hover {
+        background: #5836DF;
+        border: 0;
+    }
+
+    div[data-testid="stForm"] {
+        background: white;
+        padding: 20px;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+    }
+
+    hr {
+        border-color: #E5E7EB;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# 3. DATABASE
+# --------------------------------------------------
 @contextmanager
 def db_connection():
     conn = sqlite3.connect(DB_NAME, timeout=10)
+    conn.execute("PRAGMA foreign_keys = ON")
     try:
-        conn.execute("PRAGMA foreign_keys = ON")
         yield conn
         conn.commit()
     except Exception:
@@ -41,7 +160,6 @@ def db_connection():
         conn.close()
 
 
-# Create tables, including the new evidence table
 def initialize_database():
     with db_connection() as conn:
         conn.execute("""
@@ -77,230 +195,456 @@ def initialize_database():
         """)
 
 
+def fetch_all(query, params=()):
+    with db_connection() as conn:
+        return conn.execute(query, params).fetchall()
+
+
+def run_query(query, params=()):
+    with db_connection() as conn:
+        conn.execute(query, params)
+
+
 initialize_database()
 
-st.title("💡 AssumptionOS")
-st.write(
-    "Test ideas, track assumptions, record evidence, "
-    "and make better-informed decisions."
+
+# --------------------------------------------------
+# 4. LOAD REAL DATABASE DATA
+# --------------------------------------------------
+ideas = fetch_all("""
+    SELECT id, idea_name, problem
+    FROM ideas
+    ORDER BY id DESC
+""")
+
+assumptions = fetch_all("""
+    SELECT a.id, a.idea_id, a.assumption_text,
+           a.risk_level, a.status, i.idea_name
+    FROM assumptions a
+    JOIN ideas i ON i.id = a.idea_id
+    ORDER BY a.id DESC
+""")
+
+evidence_records = fetch_all("""
+    SELECT e.id, e.assumption_id, e.finding, e.source,
+           e.outcome, e.created_at, a.assumption_text,
+           i.idea_name
+    FROM evidence e
+    JOIN assumptions a ON a.id = e.assumption_id
+    JOIN ideas i ON i.id = a.idea_id
+    ORDER BY e.id DESC
+""")
+
+high_risk_count = sum(
+    1 for a in assumptions if a[3] == "High"
 )
-st.divider()
+
+untested_count = sum(
+    1 for a in assumptions if a[4] == "Untested"
+)
 
 
-# Create an idea
-st.header("🚀 Create a Startup Idea")
-
-with st.form("idea_form"):
-    idea_name = st.text_input(
-        "What is your startup idea?",
-        placeholder="Example: Smart Water Bottle"
+# --------------------------------------------------
+# 5. SIDEBAR NAVIGATION
+# --------------------------------------------------
+with st.sidebar:
+    st.markdown(
+        '<div class="brand">Assumption<span>OS</span></div>',
+        unsafe_allow_html=True,
     )
-    problem = st.text_area(
-        "What problem does it solve?",
-        placeholder="Describe the problem..."
+    st.markdown(
+        '<div class="muted">YOUR IDEA VALIDATION WORKSPACE</div>',
+        unsafe_allow_html=True,
     )
-    save_idea = st.form_submit_button("Save Idea")
 
-if save_idea:
-    if idea_name.strip() and problem.strip():
-        with db_connection() as conn:
-            conn.execute(
-                "INSERT INTO ideas (idea_name, problem) VALUES (?, ?)",
-                (idea_name.strip(), problem.strip())
+    st.divider()
+
+    page = st.radio(
+        "WORKSPACE",
+        ["Overview", "Ideas", "Assumptions", "Evidence"],
+        label_visibility="visible",
+    )
+
+    st.divider()
+
+    st.markdown("**Your workspace**")
+    st.caption(f"{len(ideas)} saved ideas")
+    st.caption(f"{len(assumptions)} assumptions")
+    st.caption(f"{len(evidence_records)} evidence records")
+
+    st.divider()
+    st.markdown(
+        '<div class="muted">Turn uncertainty into evidence.</div>',
+        unsafe_allow_html=True,
+    )
+
+
+# --------------------------------------------------
+# 6. SHARED HEADER
+# --------------------------------------------------
+st.markdown(
+    '<div class="small-note">FOUNDER WORKSPACE / '
+    + page.upper()
+    + '</div>',
+    unsafe_allow_html=True,
+)
+
+st.title(page)
+
+
+# --------------------------------------------------
+# 7. OVERVIEW DASHBOARD
+# --------------------------------------------------
+if page == "Overview":
+
+    st.markdown("""
+    <div class="hero">
+        <h1>Build with evidence, not guesses.</h1>
+        <p>
+            Organize your startup ideas, identify risky assumptions,
+            and record the evidence that helps you make better decisions.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    metrics = [
+        (col1, "TOTAL IDEAS", len(ideas)),
+        (col2, "ASSUMPTIONS", len(assumptions)),
+        (col3, "HIGH-RISK", high_risk_count),
+        (col4, "EVIDENCE RECORDS", len(evidence_records)),
+    ]
+
+    for column, label, value in metrics:
+        with column:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">{label}</div>
+                <div class="metric-value">{value}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+    st.write("")
+    left, right = st.columns([1.25, 1])
+
+    with left:
+        st.markdown(
+            '<div class="section-title">Recent ideas</div>',
+            unsafe_allow_html=True,
+        )
+
+        if ideas:
+            for idea_id, name, problem in ideas[:5]:
+                with st.container(border=True):
+                    st.markdown(f"**{name}**")
+                    st.write(problem)
+                    count = sum(
+                        1 for a in assumptions if a[1] == idea_id
+                    )
+                    st.caption(f"{count} linked assumptions")
+        else:
+            st.info(
+                "Your workspace is empty. Create your first idea "
+                "from the Ideas page."
             )
-        st.success("Idea saved!")
-        st.rerun()
+
+    with right:
+        st.markdown(
+            '<div class="section-title">Needs attention</div>',
+            unsafe_allow_html=True,
+        )
+
+        attention = [
+            a for a in assumptions
+            if a[3] == "High" or a[4] in ["Untested", "Needs Evidence"]
+        ]
+
+        if attention:
+            for a in attention[:6]:
+                st.markdown(f"**{a[5]}**")
+                st.write(a[2])
+                st.caption(f"Risk: {a[3]} · Status: {a[4]}")
+                st.divider()
+        else:
+            st.success(
+                "No assumptions currently match these attention filters."
+            )
+
+    st.markdown(
+        '<div class="section-title">Your validation workflow</div>',
+        unsafe_allow_html=True,
+    )
+
+    workflow = st.columns(3)
+    workflow[0].markdown(
+        "**01 · Define**\n\nCreate an idea and identify what must be true."
+    )
+    workflow[1].markdown(
+        "**02 · Investigate**\n\nRecord assumptions, risks, and evidence."
+    )
+    workflow[2].markdown(
+        "**03 · Decide**\n\nReview what you know and what needs testing."
+    )
+
+
+# --------------------------------------------------
+# 8. IDEAS PAGE
+# --------------------------------------------------
+elif page == "Ideas":
+
+    st.write(
+        "Capture a problem worth solving and the idea you want to validate."
+    )
+
+    with st.expander("＋ Create a new idea", expanded=not bool(ideas)):
+        with st.form("new_idea_form"):
+            idea_name = st.text_input(
+                "Idea name",
+                placeholder="e.g. Smart Energy Monitor",
+            )
+            problem = st.text_area(
+                "Problem to solve",
+                placeholder="Who experiences this problem, and why?",
+            )
+            save_idea = st.form_submit_button(
+                "Create idea",
+                type="primary",
+            )
+
+        if save_idea:
+            if idea_name.strip() and problem.strip():
+                run_query(
+                    "INSERT INTO ideas (idea_name, problem) VALUES (?, ?)",
+                    (idea_name.strip(), problem.strip()),
+                )
+                st.success("Your idea has been created.")
+                st.rerun()
+            else:
+                st.warning("Enter both an idea name and a problem.")
+
+    st.markdown(
+        '<div class="section-title">All ideas</div>',
+        unsafe_allow_html=True,
+    )
+
+    if not ideas:
+        st.info("No ideas yet. Create your first one above.")
+
+    for idea_id, name, problem in ideas:
+        with st.container(border=True):
+            st.subheader(name)
+            st.write(problem)
+
+            linked = [a for a in assumptions if a[1] == idea_id]
+            linked_evidence = sum(
+                1 for e in evidence_records
+                if any(a[0] == e[1] and a[1] == idea_id for a in assumptions)
+            )
+
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Assumptions", len(linked))
+            c2.metric("High-risk assumptions",
+                      sum(1 for a in linked if a[3] == "High"))
+            c3.metric("Evidence records", linked_evidence)
+
+
+# --------------------------------------------------
+# 9. ASSUMPTIONS PAGE
+# --------------------------------------------------
+elif page == "Assumptions":
+
+    st.write(
+        "An assumption is something that must be true for an idea to succeed."
+    )
+
+    if not ideas:
+        st.info("Create an idea before adding assumptions.")
     else:
-        st.warning("Please fill in both fields.")
+        idea_map = {i[0]: i[1] for i in ideas}
 
+        with st.expander("＋ Add an assumption", expanded=not bool(assumptions)):
+            with st.form("new_assumption_form"):
+                selected_idea = st.selectbox(
+                    "Related idea",
+                    options=list(idea_map.keys()),
+                    format_func=lambda key: idea_map[key],
+                )
+                assumption_text = st.text_area(
+                    "What must be true?",
+                    placeholder="Customers will pay for this solution.",
+                )
+                risk = st.selectbox(
+                    "Risk level",
+                    RISKS,
+                    index=1,
+                )
+                add_assumption = st.form_submit_button(
+                    "Add assumption",
+                    type="primary",
+                )
 
-# Load ideas
-with db_connection() as conn:
-    ideas = conn.execute("""
-        SELECT id, idea_name, problem
-        FROM ideas ORDER BY id DESC
-    """).fetchall()
+            if add_assumption:
+                if assumption_text.strip():
+                    run_query("""
+                        INSERT INTO assumptions
+                        (idea_id, assumption_text, risk_level, status)
+                        VALUES (?, ?, ?, 'Untested')
+                    """, (
+                        selected_idea,
+                        assumption_text.strip(),
+                        risk,
+                    ))
+                    st.success("Assumption added.")
+                    st.rerun()
+                else:
+                    st.warning("Write an assumption first.")
 
+    st.markdown(
+        '<div class="section-title">Assumption register</div>',
+        unsafe_allow_html=True,
+    )
 
-# Add an assumption
-st.divider()
-st.header("🧪 Track Assumptions")
-
-if ideas:
-    idea_names = {row[0]: row[1] for row in ideas}
-
-    with st.form("assumption_form"):
-        selected_idea = st.selectbox(
-            "Choose an idea",
-            options=list(idea_names.keys()),
-            format_func=lambda key: idea_names[key]
-        )
-        assumption_text = st.text_area(
-            "What must be true for this idea to succeed?"
-        )
-        risk = st.selectbox("Risk level", RISK_LEVELS, index=1)
-        add_assumption = st.form_submit_button("Add Assumption")
-
-    if add_assumption:
-        if assumption_text.strip():
-            with db_connection() as conn:
-                conn.execute("""
-                    INSERT INTO assumptions
-                    (idea_id, assumption_text, risk_level, status)
-                    VALUES (?, ?, ?, 'Untested')
-                """, (
-                    selected_idea,
-                    assumption_text.strip(),
-                    risk
-                ))
-            st.success("Assumption saved!")
-            st.rerun()
-        else:
-            st.warning("Please enter an assumption.")
-else:
-    st.info("Create an idea before adding assumptions.")
-
-
-# Load assumptions for the evidence form
-with db_connection() as conn:
-    assumptions = conn.execute("""
-        SELECT a.id, a.assumption_text, i.idea_name
-        FROM assumptions a
-        JOIN ideas i ON i.id = a.idea_id
-        ORDER BY a.id DESC
-    """).fetchall()
-
-
-# NEW FEATURE: Evidence Tracking
-st.divider()
-st.header("🔎 Record Evidence")
-
-if assumptions:
-    assumption_labels = {
-        row[0]: f"{row[2]} — {row[1]}"
-        for row in assumptions
-    }
-
-    with st.form("evidence_form"):
-        selected_assumption = st.selectbox(
-            "Which assumption does this evidence relate to?",
-            options=list(assumption_labels.keys()),
-            format_func=lambda key: assumption_labels[key]
+    if assumptions:
+        risk_filter = st.multiselect(
+            "Filter by risk",
+            RISKS,
+            default=RISKS,
         )
 
-        finding = st.text_area(
-            "What did you discover?",
-            placeholder=(
-                "Example: In 5 interviews, 3 college staff "
-                "said energy monitoring is a problem."
-            )
+        status_filter = st.multiselect(
+            "Filter by status",
+            STATUSES,
+            default=STATUSES,
         )
 
-        source = st.text_input(
-            "Evidence source",
-            placeholder="Example: 5 interviews conducted on 28 Dec"
-        )
+        filtered = [
+            a for a in assumptions
+            if a[3] in risk_filter and a[4] in status_filter
+        ]
 
-        outcome = st.selectbox(
-            "What does the evidence suggest?",
-            EVIDENCE_OUTCOMES
-        )
+        for a_id, idea_id, text, risk, status, idea_name in filtered:
+            with st.expander(f"{idea_name} — {text}"):
+                st.write(f"**Risk:** {risk}")
+                st.write(f"**Status:** {status}")
 
-        save_evidence = st.form_submit_button("Save Evidence")
-
-    if save_evidence:
-        if finding.strip() and source.strip():
-            with db_connection() as conn:
-                conn.execute("""
-                    INSERT INTO evidence
-                    (assumption_id, finding, source, outcome)
-                    VALUES (?, ?, ?, ?)
-                """, (
-                    selected_assumption,
-                    finding.strip(),
-                    source.strip(),
-                    outcome
-                ))
-
-            st.success("Evidence saved!")
-            st.rerun()
-        else:
-            st.warning(
-                "Please enter both the finding and its source."
-            )
-else:
-    st.info("Add an assumption before recording evidence.")
-
-
-# Display ideas, assumptions, and their evidence
-st.divider()
-st.header("📚 Your Workspace")
-
-if not ideas:
-    st.info("No ideas saved yet.")
-
-for idea_id, name, problem in ideas:
-    with st.container(border=True):
-        st.subheader(name)
-        st.write("**Problem:**", problem)
-        st.caption(f"Idea ID: {idea_id}")
-
-        with db_connection() as conn:
-            saved_assumptions = conn.execute("""
-                SELECT id, assumption_text, risk_level, status
-                FROM assumptions
-                WHERE idea_id = ?
-                ORDER BY id DESC
-            """, (idea_id,)).fetchall()
-
-        for a_id, a_text, a_risk, a_status in saved_assumptions:
-            with st.expander(f"Assumption: {a_text}"):
-                st.write("**Risk:**", a_risk)
-                st.write("**Status:**", a_status)
-
-                with st.form(f"update_{a_id}"):
+                with st.form(f"edit_assumption_{a_id}"):
                     new_risk = st.selectbox(
                         "Risk level",
-                        RISK_LEVELS,
-                        index=RISK_LEVELS.index(a_risk),
-                        key=f"risk_{a_id}"
+                        RISKS,
+                        index=RISKS.index(risk),
+                        key=f"risk_{a_id}",
                     )
                     new_status = st.selectbox(
                         "Testing status",
                         STATUSES,
-                        index=STATUSES.index(a_status),
-                        key=f"status_{a_id}"
+                        index=STATUSES.index(status),
+                        key=f"status_{a_id}",
                     )
-                    update = st.form_submit_button("Save Changes")
+                    update = st.form_submit_button("Save changes")
 
                 if update:
-                    with db_connection() as conn:
-                        conn.execute("""
-                            UPDATE assumptions
-                            SET risk_level = ?, status = ?
-                            WHERE id = ?
-                        """, (new_risk, new_status, a_id))
-                    st.success("Assumption updated!")
+                    run_query("""
+                        UPDATE assumptions
+                        SET risk_level = ?, status = ?
+                        WHERE id = ?
+                    """, (new_risk, new_status, a_id))
+                    st.success("Assumption updated.")
                     st.rerun()
 
-                with db_connection() as conn:
-                    records = conn.execute("""
-                        SELECT finding, source, outcome, created_at
-                        FROM evidence
-                        WHERE assumption_id = ?
-                        ORDER BY id DESC
-                    """, (a_id,)).fetchall()
+                related = [e for e in evidence_records if e[1] == a_id]
+                st.caption(f"{len(related)} linked evidence records")
+    else:
+        st.info("Your assumptions will appear here.")
 
-                st.markdown("#### Evidence Records")
 
-                if not records:
-                    st.caption("No evidence recorded yet.")
+# --------------------------------------------------
+# 10. EVIDENCE PAGE
+# --------------------------------------------------
+elif page == "Evidence":
 
-                for finding, source, outcome, created_at in records:
-                    st.markdown(f"**Outcome:** {outcome}")
-                    st.write(f"**Finding:** {finding}")
-                    st.write(f"**Source:** {source}")
-                    st.caption(f"Recorded: {created_at}")
-                    st.divider()
+    st.write(
+        "Record what you discovered, where the information came from, "
+        "and what it suggests about an assumption."
+    )
 
-st.caption("AssumptionOS | Ideas → Assumptions → Evidence")
+    if not assumptions:
+        st.info("Add an assumption before recording evidence.")
+    else:
+        assumption_map = {
+            a[0]: f"{a[5]} — {a[2]}"
+            for a in assumptions
+        }
+
+        with st.expander("＋ Record evidence", expanded=not bool(evidence_records)):
+            with st.form("new_evidence_form"):
+                selected_assumption = st.selectbox(
+                    "Related assumption",
+                    options=list(assumption_map.keys()),
+                    format_func=lambda key: assumption_map[key],
+                )
+                finding = st.text_area(
+                    "Finding",
+                    placeholder="What did the research or experiment show?",
+                )
+                source = st.text_input(
+                    "Source",
+                    placeholder="Interview, survey, article, or experiment",
+                )
+                outcome = st.selectbox("Outcome", OUTCOMES)
+
+                save_evidence = st.form_submit_button(
+                    "Save evidence",
+                    type="primary",
+                )
+
+            if save_evidence:
+                if finding.strip() and source.strip():
+                    run_query("""
+                        INSERT INTO evidence
+                        (assumption_id, finding, source, outcome)
+                        VALUES (?, ?, ?, ?)
+                    """, (
+                        selected_assumption,
+                        finding.strip(),
+                        source.strip(),
+                        outcome,
+                    ))
+                    st.success("Evidence recorded.")
+                    st.rerun()
+                else:
+                    st.warning("Enter both a finding and its source.")
+
+    st.markdown(
+        '<div class="section-title">Evidence library</div>',
+        unsafe_allow_html=True,
+    )
+
+    if evidence_records:
+        for e_id, a_id, finding, source, outcome, created, assumption, idea in evidence_records:
+            with st.container(border=True):
+                st.caption(f"{idea} · {created}")
+
+                st.markdown(f"**{finding}**")
+                st.write(f"Source: {source}")
+
+                if outcome == "Supports":
+                    st.success("Outcome: Supports")
+                elif outcome == "Contradicts":
+                    st.warning("Outcome: Contradicts")
+                else:
+                    st.info("Outcome: Inconclusive")
+
+                st.caption(f"Linked assumption: {assumption}")
+    else:
+        st.info("No evidence records yet. Add your first one above.")
+
+
+# --------------------------------------------------
+# 11. FOOTER
+# --------------------------------------------------
+st.divider()
+st.caption(
+    "AssumptionOS · Make uncertainty visible. "
+    "Test assumptions. Learn from evidence."
+)
