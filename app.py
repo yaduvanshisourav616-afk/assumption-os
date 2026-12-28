@@ -1,4 +1,3 @@
-
 import sqlite3
 from contextlib import contextmanager
 
@@ -32,10 +31,10 @@ st.markdown("""
 /* Main application background */
 .stApp {
     background: linear-gradient(
-        135deg,
-        #f5f7ff 0%,
-        #eef4ff 55%,
-        #f8faff 100%
+    135deg,
+    #0f172a,
+    #1e293b
+);
     );
     color: #172033;
 }
