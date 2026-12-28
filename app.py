@@ -27,7 +27,6 @@ OUTCOMES = ["Supports", "Contradicts", "Inconclusive"]
 st.markdown("""
 
 <!-- Custom CSS temporarily disabled for testing -->
-
 """, unsafe_allow_html=True)
 
 
