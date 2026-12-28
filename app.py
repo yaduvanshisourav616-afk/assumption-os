@@ -26,7 +26,102 @@ OUTCOMES = ["Supports", "Contradicts", "Inconclusive"]
 # --------------------------------------------------
 st.markdown("""
 
-<!-- Custom CSS temporarily disabled for testing -->
+# Professional AssumptionOS appearance
+st.markdown("""
+<style>
+/* Main application background */
+.stApp {
+    background: linear-gradient(
+        135deg,
+        #f5f7ff 0%,
+        #eef4ff 55%,
+        #f8faff 100%
+    );
+    color: #172033;
+}
+
+/* Main content area */
+.block-container {
+    max-width: 1200px;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: #172554 !important;
+    font-weight: 700 !important;
+}
+
+/* Normal text */
+p, label, .stMarkdown, .stCaption {
+    color: #273449;
+}
+
+/* White cards */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #dce5f5;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 5px 20px rgba(30, 64, 175, 0.06);
+}
+
+/* Input fields */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #ffffff !important;
+    color: #172033 !important;
+    border-radius: 9px !important;
+}
+
+/* Buttons */
+.stButton > button,
+.stFormSubmitButton > button {
+    background: linear-gradient(90deg, #2563eb, #4f46e5);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 9px;
+    min-height: 42px;
+    font-weight: 600;
+    transition: transform 0.15s ease;
+}
+
+/* Button hover */
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: linear-gradient(90deg, #1d4ed8, #4338ca);
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+/* Dividers */
+hr {
+    border-color: #dbe5f5;
+}
+
+/* Expandable assumption sections */
+[data-testid="stExpander"] {
+    background: #ffffff;
+    border: 1px solid #dce5f5;
+    border-radius: 12px;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #edf2ff;
+}
+
+/* Keep content usable on small screens */
+@media (max-width: 768px) {
+    .block-container {
+        padding: 1rem;
+    }
+}
+</style>
+""", unsafe_allow_html=True)
+
 """, unsafe_allow_html=True)
 
 
