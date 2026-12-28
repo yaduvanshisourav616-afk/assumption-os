@@ -25,121 +25,146 @@ OUTCOMES = ["Supports", "Contradicts", "Inconclusive"]
 # 2. PROFESSIONAL DESIGN
 # --------------------------------------------------
 st.markdown("""
+
 <style>
+    /* Main application */
     .stApp {
         background-color: #F7F8FC;
+        color: #172033;
     }
 
+    /* Main text */
+    .stApp p,
+    .stApp label,
+    .stApp li,
+    .stApp span,
+    .stApp div[data-testid="stMarkdownContainer"] {
+        color: #172033;
+    }
+
+    /* Main headings */
+    .stApp h1,
+    .stApp h2,
+    .stApp h3,
+    .stApp h4 {
+        color: #111827;
+        font-weight: 700;
+    }
+
+    /* Sidebar */
     [data-testid="stSidebar"] {
         background-color: #111827;
-        border-right: 1px solid #263244;
     }
 
-    [data-testid="stSidebar"] * {
-        color: #F3F4F6;
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+        color: #F9FAFB;
     }
 
-    .brand {
-        font-size: 27px;
-        font-weight: 800;
-        letter-spacing: -1px;
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3 {
         color: #FFFFFF;
-        padding: 10px 0 4px 0;
     }
 
-    .brand span {
-        color: #A78BFA;
+    /* Inputs and dropdowns */
+    .stApp input,
+    .stApp textarea,
+    .stApp [data-baseweb="select"] > div {
+        color: #111827 !important;
+        background-color: #FFFFFF !important;
+        border-color: #CBD5E1 !important;
     }
 
-    .muted {
-        color: #9CA3AF;
-        font-size: 13px;
+    .stApp input::placeholder,
+    .stApp textarea::placeholder {
+        color: #64748B !important;
+        opacity: 1;
     }
 
-    .hero {
-        background: linear-gradient(120deg, #171F35, #30265C);
-        padding: 30px;
-        border-radius: 18px;
-        color: white;
-        margin: 6px 0 24px 0;
-    }
-
-    .hero h1 {
-        color: white;
-        font-size: 35px;
-        letter-spacing: -1px;
-        margin-bottom: 10px;
-    }
-
-    .hero p {
-        color: #D1D5E5;
-        font-size: 16px;
-        line-height: 1.6;
-    }
-
-    .metric-card {
-        background: white;
-        border: 1px solid #E5E7EB;
-        border-radius: 14px;
-        padding: 20px;
-        min-height: 125px;
-    }
-
-    .metric-label {
-        color: #6B7280;
-        font-size: 13px;
-        margin-bottom: 12px;
-    }
-
-    .metric-value {
-        color: #111827;
-        font-size: 30px;
-        font-weight: 750;
-    }
-
-    .section-title {
-        font-size: 21px;
-        font-weight: 700;
-        color: #111827;
-        margin: 10px 0 14px 0;
-    }
-
-    .idea-card {
-        background: white;
-        border: 1px solid #E5E7EB;
-        border-radius: 14px;
-        padding: 18px;
-        margin-bottom: 12px;
-    }
-
-    .small-note {
-        color: #6B7280;
-        font-size: 13px;
-    }
-
-    div.stButton > button[kind="primary"] {
-        background: #6D4AFF;
-        border: 0;
-        border-radius: 9px;
+    /* Buttons */
+    .stApp button {
         font-weight: 600;
     }
 
-    div.stButton > button[kind="primary"]:hover {
-        background: #5836DF;
-        border: 0;
+    .stApp button[kind="primary"] {
+        background-color: #5B3DF5;
+        color: #FFFFFF !important;
+        border: 1px solid #5B3DF5;
     }
 
-    div[data-testid="stForm"] {
-        background: white;
-        padding: 20px;
-        border: 1px solid #E5E7EB;
+    .stApp button[kind="secondary"] {
+        background-color: #FFFFFF;
+        color: #172033 !important;
+        border: 1px solid #CBD5E1;
+    }
+
+    /* Dashboard metric cards */
+    .metric-card {
+        background-color: #FFFFFF;
+        border: 1px solid #DCE2EC;
         border-radius: 14px;
+        padding: 20px;
+        min-height: 120px;
     }
 
-    hr {
-        border-color: #E5E7EB;
+    .metric-label {
+        color: #475569 !important;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .metric-value {
+        color: #111827 !important;
+        font-size: 30px;
+        font-weight: 800;
+    }
+
+    /* Hero section */
+    .hero {
+        background: linear-gradient(120deg, #172554, #4C1D95);
+        padding: 30px;
+        border-radius: 18px;
+        margin: 10px 0 24px 0;
+    }
+
+    .hero h1 {
+        color: #FFFFFF !important;
+        font-size: 34px;
+    }
+
+    .hero p {
+        color: #F3F4F6 !important;
+        font-size: 16px;
+        line-height: 1.7;
+    }
+
+    /* Captions and helper text */
+    .stApp [data-testid="stCaptionContainer"] {
+        color: #475569 !important;
+    }
+
+    /* Containers and forms */
+    [data-testid="stVerticalBlockBorderWrapper"],
+    div[data-testid="stForm"] {
+        border-color: #DCE2EC;
+        border-radius: 12px;
+    }
+
+    /* Links */
+    .stApp a {
+        color: #4F46E5;
+        text-decoration: underline;
+    }
+
+    /* Dividers */
+    .stApp hr {
+        border-color: #DCE2EC;
     }
 </style>
+
 """, unsafe_allow_html=True)
 
 
