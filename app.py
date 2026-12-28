@@ -1,84 +1,68 @@
 
+import sqlite3
 import streamlit as st
 
-# Configure the application page
+# 1. Configure the page once
 st.set_page_config(
     page_title="AssumptionOS",
     page_icon="💡",
     layout="wide"
 )
 
-# Main heading
-st.title("💡 AssumptionOS")
+DB_NAME = "assumptionos.db"
 
-# Introduction
+RISK_LEVELS = ["Low", "Medium", "High"]
+STATUSES = [
+    "Untested",
+    "Needs Evidence",
+    "Testing",
+    "Validated"
+]
+
+
+# 2. Connect to the SQLite database
+def get_connection():
+    return sqlite3.connect(DB_NAME, timeout=10)
+
+
+# 3. Create database tables
+def initialize_database():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ideas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                idea_name TEXT NOT NULL,
+                problem TEXT NOT NULL
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS assumptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                idea_id INTEGER NOT NULL,
+                assumption_text TEXT NOT NULL,
+                risk_level TEXT NOT NULL DEFAULT 'Medium',
+                status TEXT NOT NULL DEFAULT 'Untested',
+                FOREIGN KEY (idea_id) REFERENCES ideas(id)
+            )
+        """)
+
+
+initialize_database()
+
+
+# 4. Application heading
+st.title("💡 AssumptionOS")
 st.write(
-    "Your workspace for testing ideas, "
-    "tracking assumptions, and making better decisions."
+    "Your workspace for testing ideas, tracking assumptions, "
+    "and making evidence-based decisions."
 )
-
-# Add a separator
-st.divider()
-
-# Create a section
-st.header("Create Your First Idea")
-
-# Input field for the idea name
-idea_name = st.text_input(
-    "What is your idea?",
-    placeholder="Example: Smart Water Bottle"
-)
-
-# Input field for the problem
-problem = st.text_area(
-    "What problem does it solve?",
-    placeholder="Describe the problem your idea solves..."
-)
-
-# Button to submit the idea
-if st.button("Analyze My Idea"):
-    if idea_name.strip() and problem.strip():
-        st.success("Your idea has been entered successfully!")
-
-        st.subheader("Your Idea")
-        st.write("**Idea name:**", idea_name)
-        st.write("**Problem:**", problem)
-
-    else:
-        st.warning("Please enter both your idea and the problem.")
-
-import streamlit as st
-import sqlite3
-
-# 1. Configure the application
-st.set_page_config(
-    page_title="AssumptionOS",
-    page_icon="💡"
-)
-
-# 2. Connect to the database
-conn = sqlite3.connect("assumptionos.db")
-cursor = conn.cursor()
-
-# 3. Create a table if it does not exist
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS ideas (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        idea_name TEXT NOT NULL,
-        problem TEXT NOT NULL
-    )
-""")
-
-conn.commit()
-
-# 4. Display the application
-st.title("💡 AssumptionOS")
-st.write("Your workspace for testing startup ideas.")
 
 st.divider()
 
-# 5. Collect user input
-st.header("Create a Startup Idea")
+
+# 5. Create a new idea
+st.header("🚀 Create a Startup Idea")
 
 with st.form("idea_form"):
     idea_name = st.text_input(
@@ -88,42 +72,158 @@ with st.form("idea_form"):
 
     problem = st.text_area(
         "What problem does it solve?",
-        placeholder="Describe the problem..."
+        placeholder="Describe the problem your idea solves..."
     )
 
-    submitted = st.form_submit_button("Save Idea")
+    save_idea = st.form_submit_button("Save Idea")
 
-# 6. Save the idea to SQLite
-if submitted:
+if save_idea:
     if idea_name.strip() and problem.strip():
-        cursor.execute(
-            "INSERT INTO ideas (idea_name, problem) VALUES (?, ?)",
-            (idea_name.strip(), problem.strip())
-        )
+        with get_connection() as conn:
+            conn.execute(
+                "INSERT INTO ideas (idea_name, problem) VALUES (?, ?)",
+                (idea_name.strip(), problem.strip())
+            )
 
-        conn.commit()
-        st.success("Your idea has been saved permanently!")
+        st.success("Idea saved successfully!")
+        st.rerun()
     else:
         st.warning("Please fill in both fields.")
 
-# 7. Display all saved ideas
+
+# 6. Load saved ideas
+with get_connection() as conn:
+    ideas = conn.execute("""
+        SELECT id, idea_name, problem
+        FROM ideas
+        ORDER BY id DESC
+    """).fetchall()
+
+
+# 7. Add an assumption to an idea
 st.divider()
-st.header("Your Saved Ideas")
+st.header("🧪 Track Your Assumptions")
 
-cursor.execute(
-    "SELECT id, idea_name, problem FROM ideas ORDER BY id DESC"
-)
+if ideas:
+    idea_lookup = {
+        idea[0]: idea[1]
+        for idea in ideas
+    }
 
-saved_ideas = cursor.fetchall()
+    with st.form("assumption_form"):
+        selected_idea_id = st.selectbox(
+            "Choose the idea",
+            options=list(idea_lookup.keys()),
+            format_func=lambda idea_id: idea_lookup[idea_id]
+        )
 
-if saved_ideas:
-    for idea in saved_ideas:
-        with st.container(border=True):
-            st.subheader(idea[1])
-            st.write("**Problem:**", idea[2])
-            st.caption(f"Idea ID: {idea[0]}")
+        assumption_text = st.text_area(
+            "What must be true for this idea to succeed?",
+            placeholder=(
+                "Example: Colleges will pay for software "
+                "that helps reduce electricity waste."
+            )
+        )
+
+        risk_level = st.selectbox(
+            "Risk level",
+            RISK_LEVELS,
+            index=1
+        )
+
+        add_assumption = st.form_submit_button("Add Assumption")
+
+    if add_assumption:
+        if assumption_text.strip():
+            with get_connection() as conn:
+                conn.execute("""
+                    INSERT INTO assumptions
+                    (idea_id, assumption_text, risk_level, status)
+                    VALUES (?, ?, ?, ?)
+                """, (
+                    selected_idea_id,
+                    assumption_text.strip(),
+                    risk_level,
+                    "Untested"
+                ))
+
+            st.success("Assumption added successfully!")
+            st.rerun()
+        else:
+            st.warning("Please write an assumption.")
+
 else:
-    st.info("No ideas saved yet. Add your first idea above.")
+    st.info("Save your first idea before adding assumptions.")
 
-# 8. Close the database connection
-conn.close()
+
+# 8. Display saved ideas and their assumptions
+st.divider()
+st.header("📚 Your Workspace")
+
+if not ideas:
+    st.info("No ideas saved yet. Create your first idea above.")
+
+for idea_id, name, problem in ideas:
+    with st.container(border=True):
+        st.subheader(name)
+        st.write("**Problem:**", problem)
+        st.caption(f"Idea ID: {idea_id}")
+
+        with get_connection() as conn:
+            assumptions = conn.execute("""
+                SELECT id, assumption_text, risk_level, status
+                FROM assumptions
+                WHERE idea_id = ?
+                ORDER BY id DESC
+            """, (idea_id,)).fetchall()
+
+        st.markdown("#### Assumptions")
+
+        if not assumptions:
+            st.write("No assumptions added to this idea yet.")
+
+        for assumption_id, text, risk, status in assumptions:
+            with st.expander(text):
+                st.write("**Current risk:**", risk)
+                st.write("**Current status:**", status)
+
+                with st.form(f"update_{assumption_id}"):
+                    new_risk = st.selectbox(
+                        "Update risk level",
+                        RISK_LEVELS,
+                        index=RISK_LEVELS.index(risk),
+                        key=f"risk_{assumption_id}"
+                    )
+
+                    new_status = st.selectbox(
+                        "Update status",
+                        STATUSES,
+                        index=STATUSES.index(status),
+                        key=f"status_{assumption_id}"
+                    )
+
+                    update_assumption = st.form_submit_button(
+                        "Save Changes"
+                    )
+
+                if update_assumption:
+                    with get_connection() as conn:
+                        conn.execute("""
+                            UPDATE assumptions
+                            SET risk_level = ?, status = ?
+                            WHERE id = ? AND idea_id = ?
+                        """, (
+                            new_risk,
+                            new_status,
+                            assumption_id,
+                            idea_id
+                        ))
+
+                    st.success("Assumption updated!")
+                    st.rerun()
+
+st.divider()
+st.caption(
+    "AssumptionOS | Track assumptions. Collect evidence. "
+    "Make better decisions."
+)
